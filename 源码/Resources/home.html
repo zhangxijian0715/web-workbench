@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>主页</title>
+<style>
+  :root {
+    --hue: 210;
+    --sat: 1;
+    --bg: hsl(var(--hue) calc(45% * var(--sat)) 97%);
+    --fg: hsl(var(--hue) calc(15% * var(--sat)) 18%);
+    --muted: hsl(var(--hue) calc(10% * var(--sat)) 45%);
+    --accent: hsl(var(--hue) calc(62% * var(--sat)) 42%);
+    --card: hsl(var(--hue) calc(40% * var(--sat)) 99%);
+    --card-border: hsl(var(--hue) calc(30% * var(--sat)) 88%);
+    --tile: hsl(var(--hue) calc(55% * var(--sat)) 93%);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: hsl(var(--hue) calc(16% * var(--sat)) 9%);
+      --fg: hsl(var(--hue) calc(15% * var(--sat)) 90%);
+      --muted: hsl(var(--hue) calc(8% * var(--sat)) 62%);
+      --accent: hsl(var(--hue) calc(70% * var(--sat)) 68%);
+      --card: hsl(var(--hue) calc(14% * var(--sat)) 13%);
+      --card-border: hsl(var(--hue) calc(12% * var(--sat)) 22%);
+      --tile: hsl(var(--hue) calc(25% * var(--sat)) 20%);
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "霞鹭文楷", "霞鹭文楷等宽", "LXGW WenKai Mono", "霞鹜文楷等宽", "Kaiti SC", "STKaiti", "KaiTi", "PingFang SC", "Microsoft YaHei", serif;
+    transition: background .6s ease;
+  }
+  main {
+    width: 100%;
+    text-align: center;
+    padding: 48px 0;
+  }
+  #greeting {
+    font-size: 30px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    color: var(--accent);
+  }
+  #poem {
+    margin-top: 36px;
+  }
+  #poem p {
+    font-size: 18px;
+    line-height: 2.1;
+    letter-spacing: 2px;
+  }
+  #poem-source {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+  #tomorrow {
+    display: inline-block;
+    margin-top: 32px;
+    padding: 8px 16px;
+    background: var(--tile);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+  #tomorrow[hidden] { display: none; }
+  #shortcuts {
+    margin-top: 48px;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  #shortcuts[hidden] { display: none; }
+  .shortcut {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 108px;
+    padding: 18px 0 14px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--fg);
+    font-size: 13px;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .shortcut:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+  }
+  .shortcut[hidden] {
+    display: none;
+  }
+  .tile {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tile);
+    border-radius: 8px;
+    color: var(--accent);
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .tile svg { width: 24px; height: 24px; fill: currentColor; }
+  .tile img { width: 38px; height: 38px; }
+  .tile-github { background: #24292f; color: #ffffff; }
+  .tile-bili { background: #fb7299; color: #ffffff; }
+  .tile-yjlt { background: #ffffff; }
+  @media (prefers-color-scheme: dark) {
+    .tile-github { background: #f0f6fc; color: #24292f; }
+    .tile-bili { background: #2a1e24; color: #ff85ad; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="greeting"></h1>
+
+  <section id="poem">
+    <p id="poem-line1"></p>
+    <p id="poem-line2"></p>
+    <div id="poem-source"></div>
+  </section>
+
+  <div id="tomorrow" hidden></div>
+
+  <nav id="shortcuts">
+    <a class="shortcut" href="https://github.com" target="_blank" rel="noopener noreferrer">
+      <span class="tile tile-github">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </span>
+      GitHub
+    </a>
+    <a class="shortcut" href="https://www.bilibili.com" target="_blank" rel="noopener noreferrer">
+      <span class="tile tile-bili">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373z"/></svg>
+      </span>
+      B 站
+    </a>
+    <a class="shortcut" href="https://yjlt.top" target="_blank" rel="noopener noreferrer">
+      <span class="tile tile-yjlt"><img src="https://www.yjlt.top/assets/img/favicon.png" alt="" referrerpolicy="no-referrer"></span>
+      妖精论坛
+    </a>
+  </nav>
+</main>
+
+<script>
+  const poems = [
+    { t: "静女", a: "《诗经》", l: ["静女其姝，俟我于城隅。爱而不见，搔首踟蹰。", "静女其娈，贻我彤管。彤管有炜，说怿女美。", "自牧归荑，洵美且异。匪女之为美，美人之贻。"] },
+    { t: "无衣", a: "《诗经》", l: ["岂曰无衣？与子同袍。王于兴师，修我戈矛，与子同仇！", "岂曰无衣？与子同泽。王于兴师，修我矛戟，与子偕作！", "岂曰无衣？与子同裳。王于兴师，修我甲兵，与子偕行！"] },
+    { t: "氓", a: "《诗经》", l: ["氓之蚩蚩，抱布贸丝。匪来贸丝，来即我谋。送子涉淇，至于顿丘。匪我愆期，子无良媒。将子无怒，秋以为期。", "乘彼垝垣，以望复关。不见复关，泣涕涟涟。既见复关，载笑载言。尔卜尔筮，体无咎言。以尔车来，以我贿迁。"] },
+    { t: "离骚（节选）", a: "屈原", l: ["长太息以掩涕兮，哀民生之多艰。余虽好修姱以鞿羁兮，謇朝谇而夕替。", "既替余以蕙纕兮，又申之以揽茝。亦余心之所善兮，虽九死其犹未悔。"] },
+    { t: "涉江采芙蓉", a: "《古诗十九首》", l: ["涉江采芙蓉，兰泽多芳草。采之欲遗谁？所思在远道。", "还顾望旧乡，长路漫浩浩。同心而离居，忧伤以终老。"] },
+    { t: "短歌行", a: "曹操", l: ["对酒当歌，人生几何！譬如朝露，去日苦多。慨当以慷，忧思难忘。何以解忧？唯有杜康。", "青青子衿，悠悠我心。但为君故，沉吟至今。呦呦鹿鸣，食野之苹。我有嘉宾，鼓瑟吹笙。"] },
+    { t: "归园田居·其一", a: "陶渊明", l: ["少无适俗韵，性本爱丘山。误落尘网中，一去三十年。", "羁鸟恋旧林，池鱼思故渊。开荒南野际，守拙归园田。"] },
+    { t: "春江花月夜", a: "张若虚", l: ["春江潮水连海平，海上明月共潮生。滟滟随波千万里，何处春江无月明！", "江流宛转绕芳甸，月照花林皆似霰。空里流霜不觉飞，汀上白沙看不见。"] },
+    { t: "山居秋暝", a: "王维", l: ["空山新雨后，天气晚来秋。明月松间照，清泉石上流。", "竹喧归浣女，莲动下渔舟。随意春芳歇，王孙自可留。"] },
+    { t: "蜀道难", a: "李白", l: ["噫吁嚱，危乎高哉！蜀道之难，难于上青天！蚕丛及鱼凫，开国何茫然！", "尔来四万八千岁，不与秦塞通人烟。西当太白有鸟道，可以横绝峨眉巅。"] },
+    { t: "梦游天姥吟留别", a: "李白", l: ["海客谈瀛洲，烟涛微茫信难求；越人语天姥，云霞明灭或可睹。", "天姥连天向天横，势拔五岳掩赤城。天台四万八千丈，对此欲倒东南倾。"] },
+    { t: "将进酒", a: "李白", l: ["君不见黄河之水天上来，奔流到海不复回。君不见高堂明镜悲白发，朝如青丝暮成雪。", "人生得意须尽欢，莫使金樽空对月。天生我材必有用，千金散尽还复来。"] },
+    { t: "燕歌行", a: "高适", l: ["汉家烟尘在东北，汉将辞家破残贼。男儿本自重横行，天子非常赐颜色。", "摐金伐鼓下榆关，旌旆逶迤碣石间。校尉羽书飞瀚海，单于猎火照狼山。"] },
+    { t: "蜀相", a: "杜甫", l: ["丞相祠堂何处寻？锦官城外柏森森。映阶碧草自春色，隔叶黄鹂空好音。", "三顾频烦天下计，两朝开济老臣心。出师未捷身先死，长使英雄泪满襟。"] },
+    { t: "客至", a: "杜甫", l: ["舍南舍北皆春水，但见群鸥日日来。花径不曾缘客扫，蓬门今始为君开。", "盘飧市远无兼味，樽酒家贫只旧醅。肯与邻翁相对饮，隔篱呼取尽余杯。"] },
+    { t: "登高", a: "杜甫", l: ["风急天高猿啸哀，渚清沙白鸟飞回。无边落木萧萧下，不尽长江滚滚来。", "万里悲秋常作客，百年多病独登台。艰难苦恨繁霜鬓，潦倒新停浊酒杯。"] },
+    { t: "琵琶行（节选）", a: "白居易", l: ["浔阳江头夜送客，枫叶荻花秋瑟瑟。主人下马客在船，举酒欲饮无管弦。", "醉不成欢惨将别，别时茫茫江浸月。忽闻水上琵琶声，主人忘归客不发。"] },
+    { t: "李凭箜篌引", a: "李贺", l: ["吴丝蜀桐张高秋，空山凝云颓不流。江娥啼竹素女愁，李凭中国弹箜篌。", "昆山玉碎凤凰叫，芙蓉泣露香兰笑。十二门前融冷光，二十三丝动紫皇。"] },
+    { t: "菩萨蛮", a: "温庭筠", l: ["小山重叠金明灭，鬓云欲度香腮雪。懒起画蛾眉，弄妆梳洗迟。", "照花前后镜，花面交相映。新帖绣罗襦，双双金鹧鸪。"] },
+    { t: "锦瑟", a: "李商隐", l: ["锦瑟无端五十弦，一弦一柱思华年。庄生晓梦迷蝴蝶，望帝春心托杜鹃。", "沧海月明珠有泪，蓝田日暖玉生烟。此情可待成追忆？只是当时已惘然。"] },
+    { t: "虞美人", a: "李煜", l: ["春花秋月何时了？往事知多少。小楼昨夜又东风，故国不堪回首月明中。", "雕栏玉砌应犹在，只是朱颜改。问君能有几多愁？恰似一江春水向东流。"] },
+    { t: "望海潮", a: "柳永", l: ["东南形胜，三吴都会，钱塘自古繁华。烟柳画桥，风帘翠幕，参差十万人家。", "云树绕堤沙，怒涛卷霜雪，天堑无涯。市列珠玑，户盈罗绮，竞豪奢。"] },
+    { t: "念奴娇·赤壁怀古", a: "苏轼", l: ["大江东去，浪淘尽，千古风流人物。故垒西边，人道是，三国周郎赤壁。", "乱石穿空，惊涛拍岸，卷起千堆雪。江山如画，一时多少豪杰。"] },
+    { t: "定风波", a: "苏轼", l: ["莫听穿林打叶声，何妨吟啸且徐行。竹杖芒鞋轻胜马，谁怕？一蓑烟雨任平生。", "料峭春风吹酒醒，微冷，山头斜照却相迎。回首向来萧瑟处，归去，也无风雨也无晴。"] },
+    { t: "水龙吟·登建康赏心亭", a: "辛弃疾", l: ["楚天千里清秋，水随天去秋无际。遥岑远目，献愁供恨，玉簪螺髻。", "落日楼头，断鸿声里，江南游子。把吴钩看了，栏杆拍遍，无人会，登临意。"] },
+    { t: "永遇乐·京口北固亭怀古", a: "辛弃疾", l: ["千古江山，英雄无觅孙仲谋处。舞榭歌台，风流总被雨打风吹去。", "斜阳草树，寻常巷陌，人道寄奴曾住。想当年，金戈铁马，气吞万里如虎。"] },
+    { t: "声声慢", a: "李清照", l: ["寻寻觅觅，冷冷清清，凄凄惨惨戚戚。乍暖还寒时候，最难将息。", "三杯两盏淡酒，怎敌他、晚来风急！雁过也，正伤心，却是旧时相识。"] },
+    { t: "书愤", a: "陆游", l: ["早岁那知世事艰，中原北望气如山。楼船夜雪瓜洲渡，铁马秋风大散关。", "塞上长城空自许，镜中衰鬓已先斑。出师一表真名世，千载谁堪伯仲间！"] },
+    { t: "扬州慢", a: "姜夔", l: ["淮左名都，竹西佳处，解鞍少驻初程。过春风十里，尽荠麦青青。", "自胡马窥江去后，废池乔木，犹厌言兵。渐黄昏，清角吹寒，都在空城。"] }
+];
+
+  const greetingEl = document.getElementById("greeting");
+  const shortcutsEl = document.getElementById("shortcuts");
+  let currentDay = "";
+
+  function dayOfYear(d) {
+    const start = new Date(d.getFullYear(), 0, 0);
+    return Math.floor((d - start) / 86400000);
+  }
+
+  function renderGreeting() {
+    const h = new Date().getHours();
+    let word;
+    if (h >= 5 && h < 9) word = "早上好";
+    else if (h >= 9 && h < 12) word = "上午好";
+    else if (h >= 12 && h < 14) word = "中午好";
+    else if (h >= 14 && h < 18) word = "下午好";
+    else word = "晚上好";
+    greetingEl.textContent = word + "！Hahah";
+  }
+
+  function renderDaily() {
+    const now = new Date();
+    const doy = dayOfYear(now);
+    const m = now.getMonth() + 1;
+    const off = (doy * 137.508) % 60 - 30;
+    let hue, sat = 1;
+    if (m >= 3 && m <= 5) hue = 130 + off;
+    else if (m >= 6 && m <= 8) hue = 215 + off * 0.8;
+    else if (m >= 9 && m <= 11) hue = 45 + off * 0.5;
+    else {
+      hue = (doy * 137.508) % 360;
+      sat = 0.03 + (doy % 5) * 0.03;
+    }
+    document.documentElement.style.setProperty("--hue", hue.toFixed(1));
+    document.documentElement.style.setProperty("--sat", sat.toFixed(3));
+    const p = poems[doy % poems.length];
+    document.getElementById("poem-line1").textContent = p.l[0];
+    document.getElementById("poem-line2").textContent = p.l[1];
+    document.getElementById("poem-source").textContent = p.a + "《" + p.t + "》";
+    currentDay = now.toDateString();
+  }
+
+  function renderNetwork() {
+    document.querySelectorAll(".shortcut:not(.local-shortcut)").forEach((item) => {
+      item.hidden = !navigator.onLine;
+    });
+  }
+
+  const tasks = {
+    1: "戴红领巾，穿长裤，给老师展示周更英语作文",
+    3: "值日",
+    4: "统计学委分数",
+    5: "检查钱带的够不够"
+  };
+
+  function renderTomorrow() {
+    const dow = new Date().getDay();
+    const el = document.getElementById("tomorrow");
+    const task = dow <= 4 ? tasks[dow + 1] : null;
+    if (task) {
+      el.textContent = "明天：" + task;
+      el.hidden = false;
+    } else {
+      el.hidden = true;
+    }
+  }
+
+  function tick() {
+    renderGreeting();
+    renderTomorrow();
+    renderNetwork();
+    if (new Date().toDateString() !== currentDay) renderDaily();
+  }
+
+  window.addEventListener("online", renderNetwork);
+  window.addEventListener("offline", renderNetwork);
+  document.addEventListener("visibilitychange", renderNetwork);
+
+  renderDaily();
+  renderGreeting();
+  renderTomorrow();
+  renderNetwork();
+  setInterval(tick, 30000);
+</script>
+</body>
+</html>

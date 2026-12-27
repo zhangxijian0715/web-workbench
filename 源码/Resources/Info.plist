@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>网页工作台</string>
+	<key>CFBundleName</key>
+	<string>网页工作台</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.web-workbench</string>
+	<key>CFBundleExecutable</key>
+	<string>WebWorkbench</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1.0</string>
+	<key>CFBundleSignature</key>
+	<string>????</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>12.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>html</string>
+				<string>htm</string>
+				<string>xhtml</string>
+			</array>
+			<key>CFBundleTypeName</key>
+			<string>HTML 网页</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Default</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.html</string>
+				<string>public.xhtml</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>用于在启动 Three.js 镜像时打开终端并执行脚本。</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>用于浏览和打开桌面上的网页文件。</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>用于浏览和打开文稿中的网页文件。</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>用于浏览和打开下载目录中的网页文件。</string>
+</dict>
+</plist>
