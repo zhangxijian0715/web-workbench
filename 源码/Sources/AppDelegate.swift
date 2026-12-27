@@ -1,11 +1,31 @@
 import AppKit
 import Foundation
 
+/// 同一个文件的重复打开事件只在很短时间内忽略，避免 Finder 一次操作触发多次回调；
+/// 超过窗口后再次双击仍会正常处理。
+struct RecentOpenGuard {
+    private var records: [String: Date] = [:]
+    private let window: TimeInterval
+
+    init(window: TimeInterval = 1.5) {
+        self.window = window
+    }
+
+    mutating func allow(_ path: String, now: Date = Date()) -> Bool {
+        records = records.filter { now.timeIntervalSince($0.value) < window }
+        if let last = records[path], now.timeIntervalSince(last) < window {
+            return false
+        }
+        records[path] = now
+        return true
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let server = FileServer()
     private let mirror = ThreeMirror()
-    private var handledFiles = Set<String>()
+    private var openGuard = RecentOpenGuard()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -22,13 +42,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.delegate = self
         statusItem.menu = menu
 
+        RuntimeResources.prepare()
         FileAccess.prepareOnLaunch()
         AppLog.write("信息", "网页工作台已打开，文件服务保持停止")
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
-            guard handledFiles.insert(url.path).inserted, HTMLInspector.isHTML(url) else { continue }
+            guard HTMLInspector.isHTML(url), openGuard.allow(url.path) else { continue }
 
             switch HTMLInspector.inspect(url) {
             case .safe:

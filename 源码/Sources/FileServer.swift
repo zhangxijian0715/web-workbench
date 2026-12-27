@@ -97,6 +97,48 @@ enum PortProbe {
     }
 }
 
+/// 把 Python 脚本和网页资源同步到应用支持目录。
+/// 这样即使 App 在运行中被移动或删除，已经复制出去的脚本仍能继续工作。
+enum RuntimeResources {
+    static let directory = AppLog.stateDirectory.appendingPathComponent("runtime", isDirectory: true)
+    private static let files = ["server.py", "threejs_offline.py", "home.html", "browser.html", "logs.html"]
+
+    static func prepare() {
+        let fileManager = FileManager.default
+        try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        guard let resourceURL = Bundle.main.resourceURL else { return }
+
+        for name in files {
+            let source = resourceURL.appendingPathComponent(name)
+            let destination = directory.appendingPathComponent(name)
+            guard fileManager.fileExists(atPath: source.path) else { continue }
+
+            if let sourceData = try? Data(contentsOf: source),
+               let destinationData = try? Data(contentsOf: destination),
+               sourceData == destinationData {
+                continue
+            }
+            try? fileManager.removeItem(at: destination)
+            try? fileManager.copyItem(at: source, to: destination)
+        }
+    }
+
+    static func serverScript() -> URL? {
+        scriptURL("server.py")
+    }
+
+    static func mirrorScript() -> URL? {
+        scriptURL("threejs_offline.py")
+    }
+
+    private static func scriptURL(_ name: String) -> URL? {
+        let runtime = directory.appendingPathComponent(name)
+        if FileManager.default.fileExists(atPath: runtime.path) { return runtime }
+        return Bundle.main.url(forResource: (name as NSString).deletingPathExtension,
+                               withExtension: (name as NSString).pathExtension)
+    }
+}
+
 /// 负责启动、停止 Python 文件服务，并记录端口。
 final class FileServer {
     private(set) var port = 0
@@ -141,8 +183,14 @@ final class FileServer {
             completion(false)
             return
         }
-        guard let script = Bundle.main.path(forResource: "server", ofType: "py"),
-              let chosenPort = choosePort() else {
+        guard let script = RuntimeResources.serverScript(),
+              FileManager.default.fileExists(atPath: script.path) else {
+            UI.alert(.warning, title: "安装包不完整", text: "找不到文件服务脚本 server.py。请完全退出网页工作台，把整个「网页工作台.app」重新拷贝到「应用程序」文件夹后再打开。", buttons: ["好"])
+            AppLog.write("错误", "缺少 server.py，Bundle 路径 \(Bundle.main.bundlePath)，运行时目录 \(RuntimeResources.directory.path)")
+            completion(false)
+            return
+        }
+        guard let chosenPort = choosePort() else {
             completion(false)
             return
         }
@@ -155,7 +203,7 @@ final class FileServer {
 
         let child = Process()
         child.executableURL = URL(fileURLWithPath: python)
-        child.arguments = [script, "--port", String(chosenPort), "--state-dir", AppLog.stateDirectory.path]
+        child.arguments = [script.path, "--port", String(chosenPort), "--state-dir", AppLog.stateDirectory.path]
         child.standardOutput = output
         child.standardError = output
         child.terminationHandler = { [weak self] finished in

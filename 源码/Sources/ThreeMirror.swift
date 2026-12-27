@@ -30,12 +30,13 @@ final class ThreeMirror {
             return
         }
         guard let python = PythonLocator.executable,
-              let script = Bundle.main.path(forResource: "threejs_offline", ofType: "py") else {
-            UI.alert(.warning, title: "无法启动 Three.js 镜像", text: "找不到 python3 或镜像脚本。", buttons: ["好"])
+              let script = RuntimeResources.mirrorScript(),
+              FileManager.default.fileExists(atPath: script.path) else {
+            UI.alert(.warning, title: "无法启动 Three.js 镜像", text: "找不到 python3 或镜像脚本 threejs_offline.py。请完全退出网页工作台后重新打开，或重新安装。", buttons: ["好"])
             return
         }
 
-        let command = "sudo '\(python)' '\(script)'"
+        let command = "sudo '\(python)' '\(script.path)'"
         let escaped = command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
         let source = "tell application \"Terminal\"\nactivate\ndo script \"\(escaped)\"\nend tell"
 

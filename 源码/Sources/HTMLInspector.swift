@@ -54,7 +54,12 @@ enum HTMLInspector {
                 }
             }
 
-            let linked = isHTML(url) ? scripts(in: html, baseURL: url) : modules(in: text, baseURL: url)
+            let linked: [URL]
+            if isHTML(url) {
+                linked = scripts(in: text, baseURL: url) + htmlDocuments(in: text, baseURL: url)
+            } else {
+                linked = modules(in: text, baseURL: url)
+            }
             queue.append(contentsOf: linked.filter { visited.insert($0.path).inserted })
         }
 
@@ -81,6 +86,17 @@ enum HTMLInspector {
         matches(in: html, pattern: #"<script\b([^>]*)>"#).compactMap { attributes in
             guard let source = attribute("src", in: attributes) else { return nil }
             return localURL(source, baseURL: baseURL, allowBareRelative: true)
+        }
+    }
+
+    /// 网页里 iframe、链接等指向的本地 HTML 子页面。
+    private static func htmlDocuments(in html: String, baseURL: URL) -> [URL] {
+        matches(in: html, pattern: #"<(?:iframe|a|link|area)\b([^>]*)>"#).compactMap { attributes in
+            guard let source = attribute("src", in: attributes) ?? attribute("href", in: attributes) else {
+                return nil
+            }
+            return localURL(source, baseURL: baseURL, allowBareRelative: true,
+                             extensions: ["html", "htm", "xhtml"])
         }
     }
 
@@ -122,7 +138,8 @@ enum HTMLInspector {
 
     private static let remotePrefixes = ["http://", "https://", "data:", "blob:", "mailto:", "javascript:"]
 
-    private static func localURL(_ value: String, baseURL: URL, allowBareRelative: Bool) -> URL? {
+    private static func localURL(_ value: String, baseURL: URL, allowBareRelative: Bool,
+                                 extensions: Set<String> = ["js", "mjs", "cjs", ""]) -> URL? {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
               !remotePrefixes.contains(where: { trimmed.lowercased().hasPrefix($0) }) else {
@@ -134,6 +151,6 @@ enum HTMLInspector {
         }
 
         guard let url = URL(string: trimmed, relativeTo: baseURL)?.standardized.absoluteURL, url.isFileURL else { return nil }
-        return ["js", "mjs", "cjs", ""].contains(url.pathExtension.lowercased()) ? url : nil
+        return extensions.contains(url.pathExtension.lowercased()) ? url : nil
     }
 }

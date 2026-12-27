@@ -45,7 +45,13 @@ def real_home():
 
 
 HOME_DIR = real_home()
-SCAN_DIR = os.environ.get("THREE_SCAN_DIR") or os.path.join(HOME_DIR, "Desktop", "工作文件夹")
+# 默认扫描整个用户目录；可用 THREE_SCAN_DIR 限定到某个文件夹。
+SCAN_DIR = os.environ.get("THREE_SCAN_DIR") or HOME_DIR
+# 这些目录体积大或与网页源码无关，扫描时直接跳过。
+PRUNE_DIRS = {
+    "Library", ".Trash", "node_modules", ".git", "ThreeJs",
+    "Caches", "Cache", "Containers", "Group Containers",
+}
 ROOT = os.path.join(HOME_DIR, "ThreeJs")
 MIRROR_DIR = os.path.join(ROOT, "mirror")
 CERT_DIR = os.path.join(ROOT, "cert")
@@ -138,15 +144,16 @@ def release_lock():
 
 def fix_ownership():
     """脚本以 root 运行，把生成的文件交还给实际用户。"""
-    name = os.environ.get("SUDO_USER")
-    if not name:
+    user_name = os.environ.get("SUDO_USER")
+    if not user_name:
         return
     try:
-        entry = pwd.getpwnam(name)
+        entry = pwd.getpwnam(user_name)
     except KeyError:
         return
-    for folder, _, files in os.walk(ROOT):
-        for path in [folder] + [os.path.join(folder, name) for name in files]:
+    for folder, _, filenames in os.walk(ROOT):
+        paths = [folder] + [os.path.join(folder, filename) for filename in filenames]
+        for path in paths:
             try:
                 os.chown(path, entry.pw_uid, entry.pw_gid)
             except OSError:
@@ -241,7 +248,9 @@ def scan_urls():
     if not os.path.isdir(SCAN_DIR):
         log("扫描目录不存在：%s，跳过下载，只使用已有镜像" % SCAN_DIR)
         return []
-    for folder, _, files in os.walk(SCAN_DIR):
+    for folder, dirnames, files in os.walk(SCAN_DIR):
+        dirnames[:] = [name for name in dirnames
+                       if name not in PRUNE_DIRS and not name.startswith(".")]
         for name in files:
             if os.path.splitext(name)[1].lower() not in SCAN_SUFFIXES:
                 continue
