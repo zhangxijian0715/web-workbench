@@ -1,33 +1,30 @@
-#!/bin/zsh
-# 编译通用二进制并打包为 网页工作台.app，输出到项目目录。
+#!/bin/bash
+# 编译并打包 网页工作台.app
+# 用法：bash Scripts/build.sh [--debug]
 set -euo pipefail
 
-PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-BUILD_DIR="$PROJECT_DIR/build"
-APP_NAME="网页工作台"
-APP_DIR="$BUILD_DIR/$APP_NAME.app"
-EXECUTABLE="WebWorkbench"
-VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PROJECT_DIR/Resources/Info.plist")"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+APP="$ROOT/build/网页工作台.app"
+BIN="$APP/Contents/MacOS/WebWorkbench"
+MODE="${1:-release}"
 
-rm -rf "$BUILD_DIR"
-mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
+rm -rf "$ROOT/build"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web"
 
-cp "$PROJECT_DIR/Resources/Info.plist" "$APP_DIR/Contents/Info.plist"
-cp "$PROJECT_DIR/Resources/AppIcon.icns" "$PROJECT_DIR/Resources/StatusIcon.png" \
-   "$PROJECT_DIR/Resources/home.html" "$PROJECT_DIR/Resources/browser.html" "$PROJECT_DIR/Resources/logs.html" \
-   "$PROJECT_DIR/Resources/server.py" "$PROJECT_DIR/Resources/threejs_offline.py" \
-   "$APP_DIR/Contents/Resources/"
+FLAGS=(-swift-version 5 -target arm64-apple-macos13.0 -framework AppKit -framework Network -framework CoreServices -framework UniformTypeIdentifiers -framework UserNotifications -framework SwiftUI -o "$BIN")
+if [ "$MODE" = "--debug" ]; then
+  FLAGS=(-g -Onone "${FLAGS[@]}")
+else
+  FLAGS=(-O "${FLAGS[@]}")
+fi
 
-for ARCH in arm64 x86_64; do
-  swiftc -O -swift-version 5 -target "$ARCH-apple-macos12" \
-    "$PROJECT_DIR"/Sources/*.swift \
-    -o "$BUILD_DIR/$EXECUTABLE-$ARCH"
-done
+find "$ROOT/Sources" -name "*.swift" -print0 | xargs -0 swiftc "${FLAGS[@]}"
 
-lipo -create "$BUILD_DIR/$EXECUTABLE-arm64" "$BUILD_DIR/$EXECUTABLE-x86_64" \
-  -output "$APP_DIR/Contents/MacOS/$EXECUTABLE"
+cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
+cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+cp "$ROOT/Resources/StatusIcon.png" "$APP/Contents/Resources/StatusIcon.png"
+cp -R "$ROOT/Resources/web/." "$APP/Contents/Resources/web/"
 
-codesign --force --sign - "$APP_DIR" >/dev/null 2>&1 || true
+codesign --force --sign - "$APP" >/dev/null 2>&1 || true
 
-rm -f "$BUILD_DIR/$EXECUTABLE-arm64" "$BUILD_DIR/$EXECUTABLE-x86_64"
-echo "已构建 v$VERSION：$APP_DIR"
+echo "已生成 $APP"

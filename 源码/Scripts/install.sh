@@ -1,24 +1,28 @@
-#!/bin/zsh
-# 构建并安装到「应用程序」文件夹，同时把本程序设为 HTML 文件的默认打开方式。
+#!/bin/bash
+# 编译、安装到「应用程序」，并设为 HTML 默认打开方式
 set -euo pipefail
 
-PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-APP_NAME="网页工作台"
-BUILD_APP="$PROJECT_DIR/build/$APP_NAME.app"
-DEST="/Applications/$APP_NAME.app"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SOURCE="$ROOT/build/网页工作台.app"
+TARGET="/Applications/网页工作台.app"
 
-"$PROJECT_DIR/Scripts/build.sh"
+bash "$ROOT/Scripts/build.sh"
 
-if pgrep -xq WebWorkbench; then
-  echo "网页工作台正在运行，请先从菜单栏退出后再安装。"
-  exit 1
+if [ -d "$TARGET" ]; then
+  osascript -e 'tell application "网页工作台" to quit' >/dev/null 2>&1 || true
+  rm -rf "$TARGET"
+fi
+cp -R "$SOURCE" "$TARGET"
+xattr -dr com.apple.quarantine "$TARGET" 2>/dev/null || true
+touch "$TARGET"
+
+# 先退出旧实例，再以参数方式注册默认打开方式
+"$TARGET/Contents/MacOS/WebWorkbench" --set-html-handler || true
+
+# 备选：用 duti 设置（已安装时）
+if command -v duti >/dev/null 2>&1; then
+  duti -s local.web-workbench.v2 public.html all || true
+  duti -s local.web-workbench.v2 public.xhtml all || true
 fi
 
-rm -rf "$DEST"
-cp -R "$BUILD_APP" "$DEST"
-
-LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
-"$LSREGISTER" -f "$DEST" >/dev/null 2>&1 || true
-"$DEST/Contents/MacOS/WebWorkbench" --set-html-handler
-
-echo "已安装并设为 HTML 默认打开方式：$DEST"
+echo "已安装到 $TARGET，并设为 HTML 默认打开方式"

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>主页</title>
+<link rel="stylesheet" href="/__static/shared.css">
+<style>
+  body { display: flex; flex-direction: column; align-items: center; }
+  main {
+    width: min(820px, 92vw);
+    margin: auto;
+    padding: 36px 0;
+    text-align: center;
+  }
+  .greeting {
+    margin: 0 0 22px;
+    font-size: clamp(28px, 3.8vw, 42px);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+  }
+  .poem-lines {
+    margin: 0 auto;
+    max-width: 760px;
+    font-size: clamp(15px, 1.7vw, 19px);
+    line-height: 1.9;
+    white-space: pre-wrap;
+  }
+  .poem-source {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .task {
+    display: inline-block;
+    margin-top: 22px;
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    background: var(--hover);
+    color: var(--text);
+  }
+  .shortcuts {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 34px;
+  }
+  .shortcut {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 116px;
+    padding: 14px 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    transition: transform 0.15s ease;
+  }
+  .shortcut:hover { transform: translateY(-2px); }
+  .shortcut-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .shortcut-icon img, .shortcut-icon svg { width: 42px; height: 42px; display: block; }
+  .shortcut-title { font-size: 14px; }
+  .status {
+    margin-top: 22px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .status.offline::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--danger);
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="greeting" id="greeting"></h1>
+  <section class="poem">
+    <div class="poem-lines" id="poemLines"></div>
+    <p class="poem-source" id="poemSource"></p>
+  </section>
+  <div class="task hidden" id="task"></div>
+  <nav class="shortcuts" id="shortcuts" aria-label="快捷入口"></nav>
+  <p class="status" id="status"></p>
+</main>
+
+<script>
+  const ICONS = {
+    folder: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9.5C3 8.12 4.12 7 5.5 7h6.2l2 2.4h10.8C25.88 9.4 27 10.52 27 11.9v10.6c0 1.38-1.12 2.5-2.5 2.5h-19C4.12 25 3 23.88 3 22.5V9.5Z" fill="#f2c14e"/><path d="M3 12.2h24v10.3c0 1.38-1.12 2.5-2.5 2.5h-19C4.12 25 3 23.88 3 22.5V12.2Z" fill="#e5a93a"/></svg>'
+  };
+
+  const state = { online: true };
+
+  async function loadHome() {
+    try {
+      const response = await fetch("/__api/home", { cache: "no-store" });
+      const data = await response.json();
+      render(data);
+    } catch (error) {
+      document.getElementById("status").textContent = "无法连接本地服务";
+    }
+  }
+
+  function render(data) {
+    applyPalette(data.palette || {});
+    state.online = data.online !== false;
+    document.getElementById("greeting").textContent = data.greeting || "";
+    document.getElementById("poemLines").textContent = (data.poem && data.poem.lines || []).join("\n");
+    document.getElementById("poemSource").textContent = data.poem && data.poem.attribution || "";
+
+    const task = document.getElementById("task");
+    if (data.task) {
+      task.textContent = "明天：" + data.task.title;
+      task.classList.remove("hidden");
+    } else {
+      task.classList.add("hidden");
+    }
+
+    renderShortcuts(data.shortcuts || []);
+    renderStatus();
+  }
+
+  function applyPalette(palette) {
+    const root = document.documentElement.style;
+    const mapping = { background: "--bg", text: "--text", muted: "--muted", card: "--card", border: "--border" };
+    Object.keys(mapping).forEach(key => {
+      if (palette[key]) root.setProperty(mapping[key], palette[key]);
+    });
+    root.setProperty("--hover", palette.border || "");
+  }
+
+  function renderShortcuts(items) {
+    const container = document.getElementById("shortcuts");
+    container.innerHTML = "";
+    items.forEach(item => {
+      if (item.kind === "website" && !state.online) return;
+      const link = document.createElement("a");
+      link.className = "shortcut";
+      link.href = item.url;
+      if (item.kind === "website") {
+        link.target = "_blank";
+        link.rel = "noopener";
+      }
+      const iconBox = document.createElement("span");
+      iconBox.className = "shortcut-icon";
+      if (item.icon.startsWith("/") || item.icon.startsWith("http")) {
+        const image = document.createElement("img");
+        image.src = item.icon;
+        image.decoding = "async";
+        image.alt = "";
+        image.onerror = () => {
+          const attempt = Number(image.dataset.attempt || 0) + 1;
+          image.dataset.attempt = String(attempt);
+          if (attempt <= 6 && item.icon.startsWith("/")) {
+            iconBox.textContent = item.title.charAt(0);
+            const separator = item.icon.includes("?") ? "&" : "?";
+            setTimeout(() => { image.src = item.icon + separator + "retry=" + Date.now(); }, attempt * 3000);
+            return;
+          }
+          iconBox.textContent = item.title.charAt(0);
+        };
+        iconBox.appendChild(image);
+      } else {
+        iconBox.innerHTML = ICONS[item.icon] || "";
+      }
+      const title = document.createElement("span");
+      title.className = "shortcut-title";
+      title.textContent = item.title;
+      link.append(iconBox, title);
+      container.appendChild(link);
+    });
+  }
+
+  function renderStatus() {
+    const status = document.getElementById("status");
+    status.textContent = state.online ? "本地服务运行中" : "";
+    status.classList.toggle("offline", false);
+  }
+
+  async function refreshOnline() {
+    try {
+      const response = await fetch("/__api/online", { cache: "no-store" });
+      const data = await response.json();
+      const online = data.online !== false;
+      if (online !== state.online) {
+        state.online = online;
+        loadHome();
+      }
+    } catch (error) {}
+  }
+
+  loadHome();
+  setInterval(refreshOnline, 15000);
+</script>
+</body>
+</html>
